@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180 Android TV launcher banner: globe-play emblem + WORLD TV wordmark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- backdrop -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="320"
+                android:endY="180"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF0B1226" />
+                <item android:offset="0.6" android:color="#FF101F44" />
+                <item android:offset="1" android:color="#FF0A1230" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- subtle bottom band -->
+    <path
+        android:fillColor="#14FFFFFF"
+        android:pathData="M0,150h320v30h-320z" />
+
+    <!-- emblem: soft disk -->
+    <path
+        android:fillColor="#264F8CFF"
+        android:pathData="M74,90m-46,0a46,46 0,1 1,92 0a46,46 0,1 1,-92 0" />
+    <!-- emblem: globe ring -->
+    <path
+        android:pathData="M74,90m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0"
+        android:strokeWidth="7"
+        android:strokeColor="#FF4F8CFF" />
+    <!-- meridians -->
+    <path
+        android:pathData="M74,48a20,42 0 0 1,0 84a20,42 0 0 1,0 -84"
+        android:strokeWidth="3.2"
+        android:strokeColor="#9922D3EE" />
+    <path
+        android:pathData="M32,90h84"
+        android:strokeWidth="3.2"
+        android:strokeColor="#9922D3EE" />
+    <!-- play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M62,70L98,90L62,110Z" />
+    <!-- live dot -->
+    <path
+        android:fillColor="#FFFF4D4F"
+        android:pathData="M112,42m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"
+        android:strokeWidth="3"
+        android:strokeColor="#FF0B1226" />
+
+    <!-- wordmark: WORLD -->
+    <path
+        android:pathData="M144,58L150,86L155,70L160,86L166,58"
+        android:strokeWidth="6"
+        android:strokeColor="#FFF4F7FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M175,72a9,14 0 1 0,18 0a9,14 0 1 0,-18 0"
+        android:strokeWidth="6"
+        android:strokeColor="#FFF4F7FF" />
+    <path
+        android:pathData="M204,86V58h7a7,7 0 0 1,0 14h-7M211,72l7,14"
+        android:strokeWidth="6"
+        android:strokeColor="#FFF4F7FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M230,58V86H242"
+        android:strokeWidth="6"
+        android:strokeColor="#FFF4F7FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M253,58V86H259A10,14 0 0 0,259 58Z"
+        android:strokeWidth="6"
+        android:strokeColor="#FFF4F7FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- wordmark: TV (accent) -->
+    <path
+        android:pathData="M146,102H166M156,102V130"
+        android:strokeWidth="6"
+        android:strokeColor="#FF22D3EE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M176,102L186,130L196,102"
+        android:strokeWidth="6"
+        android:strokeColor="#FF22D3EE"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- LIVE pill -->
+    <path
+        android:fillColor="#26FF4D4F"
+        android:pathData="M212,102h66a9,9 0 0 1,0 18h-66a9,9 0 0 1,0 -18z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#B3FF4D4F" />
+    <path
+        android:fillColor="#FFFF4D4F"
+        android:pathData="M226,111m-3.4,0a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0" />
+    <path
+        android:pathData="M236,106v10h8M248,110l5,6l5,-6M250,106v2"
+        android:strokeWidth="2.6"
+        android:strokeColor="#FFFFD5D5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- soft globe disk -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0" />
+    <!-- globe ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFFFF" />
+    <!-- meridians -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,27a13,27 0 0 1,0 54a13,27 0 0 1,0 -54"
+        android:strokeWidth="2.6"
+        android:strokeColor="#B3FFFFFF" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M27,54h54"
+        android:strokeWidth="2.6"
+        android:strokeColor="#B3FFFFFF" />
+    <!-- play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M47,41.5L68,54L47,66.5Z" />
+    <!-- live dot -->
+    <path
+        android:fillColor="#FFFF4D4F"
+        android:pathData="M75,33m-4.6,0a4.6,4.6 0,1 1,9.2 0a4.6,4.6 0,1 1,-9.2 0"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FF0F3E8C" />
+</vector>
