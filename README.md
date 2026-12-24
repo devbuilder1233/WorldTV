@@ -8,6 +8,21 @@ database as its channel guide. No account, no subscription, no bundled playlist 
 
 Built with Kotlin, Jetpack Compose (Material 3) and AndroidX Media3 (ExoPlayer).
 
+## Download
+
+**Latest release: [WorldTV 1.0.1](https://github.com/devbuilder1233/WorldTV/releases/tag/v1.0.1)**
+
+- Direct APK: [`WorldTV-1.0.1.apk`](https://github.com/devbuilder1233/WorldTV/releases/download/v1.0.1/WorldTV-1.0.1.apk)
+- All releases: <https://github.com/devbuilder1233/WorldTV/releases>
+
+Install with `adb install -r WorldTV-1.0.1.apk`, or sideload it on the TV with a file manager or
+the Downloader app. Requires Android 8.0 (API 26) or newer. This is a debug-signed build.
+
+Version 1.0.1 fixes the guide getting stuck on the loading screen: the catalog build now takes
+seconds instead of minutes (precompiled regexes, precomputed sort keys), guide downloads have a
+hard 60 s timeout so a stalled connection can't hang loading, and the loading screen reports each
+stage it is on.
+
 ## Features
 
 - **Home** — rotating "Featured" hero banner with hand-picked global broadcasters, then
@@ -109,7 +124,10 @@ app/src/test/java/com/worldtv/app/CatalogBuilderTest.kt   JUnit tests for the da
 1. **Guide download** — on first launch `CatalogRepository` fetches
    `https://iptv-org.github.io/api/{channels,streams,countries,categories,logos}.json` into
    app files with a progress screen. Files are parsed one at a time with a pull parser and
-   discarded, so the big JSON never sits whole in memory.
+   discarded, so the big JSON never sits whole in memory. Downloads have a 60 s call timeout
+   and 20 s read timeout, so a stalled connection surfaces on the error screen with a Retry
+   button instead of hanging forever; while the guide is built the loading screen names the
+   current stage ("Downloading live streams…", "Reading channels…", "Joining channel guide…").
 2. **Catalog build** — `CatalogBuilder` keeps channels that are open and have at least one
    valid `http(s)` stream, attaches every playable source sorted by quality (1080p → lower),
    deduplicates URLs, picks the best logo (in-use raster images, channel logo over feed
@@ -139,6 +157,13 @@ app/src/test/java/com/worldtv/app/CatalogBuilderTest.kt   JUnit tests for the da
   disabled in Settings.
 - Streams that work on a phone or TV are the unencrypted public/HLS streams in the guide.
   DRM-protected pay-TV streams are not included and cannot be played by this app.
+
+## Troubleshooting
+
+- **Guide won't load?** The first launch needs internet to fetch the ~20 MB guide; after that it
+  is cached for 24 h. Check the TV's connection and press *Retry*. With `adb` connected,
+  `adb logcat -s WorldTVRepo` prints each download's size and timing, the catalog build time,
+  and the exact reason for any failure.
 
 ## Testing
 
