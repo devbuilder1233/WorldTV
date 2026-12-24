@@ -1,5 +1,6 @@
 package com.worldtv.app.data
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,7 @@ class CatalogRepository(
             try {
                 withContext(io) { doLoad(forceRefresh) }
             } catch (e: Exception) {
+                Log.e(TAG, "load failed", e)
                 _state.value = CatalogState.Error("Couldn't load the channel guide (${e.message ?: "unknown error"}).")
             }
         }
@@ -73,16 +75,34 @@ class CatalogRepository(
 
         val updatedAt = stampFile.readTextOrNull()?.toLongOrNull() ?: 0L
         try {
-            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Building channel guide…")
+            val started = System.currentTimeMillis()
+            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Reading channels…")
+            val rawChannels = api.readChannels(files.getValue("channels"))
+            Log.i(TAG, "read ${rawChannels.size} channels (${System.currentTimeMillis() - started} ms)")
+            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Reading live streams…")
+            val rawStreams = api.readStreams(files.getValue("streams"))
+            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Reading countries and categories…")
+            val rawCountries = api.readCountries(files.getValue("countries"))
+            val rawCategories = api.readCategories(files.getValue("categories"))
+            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Reading channel logos…")
+            val rawLogos = api.readLogos(files.getValue("logos"))
+            Log.i(TAG, "read tables in ${System.currentTimeMillis() - started} ms")
+            _state.value = CatalogState.Loading(IptvApi.FILES.size, IptvApi.FILES.size, "Joining channel guide…")
             val catalog = CatalogBuilder.build(
-                rawChannels = api.readChannels(files.getValue("channels")),
-                rawStreams = api.readStreams(files.getValue("streams")),
-                rawCountries = api.readCountries(files.getValue("countries")),
-                rawCategories = api.readCategories(files.getValue("categories")),
-                rawLogos = api.readLogos(files.getValue("logos")),
+                rawChannels = rawChannels,
+                rawStreams = rawStreams,
+                rawCountries = rawCountries,
+                rawCategories = rawCategories,
+                rawLogos = rawLogos,
+            )
+            Log.i(
+                TAG,
+                "built catalog: ${catalog.channels.size} channels, ${catalog.totalStreams()} streams, " +
+                    "${catalog.countries.size} countries in ${System.currentTimeMillis() - started} ms"
             )
             _state.value = CatalogState.Ready(catalog, updatedAt, fromCache, stale)
         } catch (e: Exception) {
+            Log.e(TAG, "parse/build failed", e)
             _state.value = CatalogState.Error("Failed to read the channel guide (${e.message ?: "unknown error"}).")
         }
     }
@@ -92,9 +112,12 @@ class CatalogRepository(
         for ((name, file) in files) {
             _state.value = CatalogState.Loading(done, files.size, "Downloading ${LABELS[name] ?: name}…")
             try {
+                val started = System.currentTimeMillis()
                 api.download(name, file)
+                Log.i(TAG, "downloaded $name.json (${file.length()} bytes) in ${System.currentTimeMillis() - started} ms")
                 done++
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.w(TAG, "download of $name.json failed", e)
                 return false
             }
             _state.value = CatalogState.Loading(done, files.size, "Downloading ${LABELS[name] ?: name}…")
@@ -105,6 +128,7 @@ class CatalogRepository(
     private fun File.readTextOrNull(): String? = runCatching { if (exists()) readText() else null }.getOrNull()
 
     companion object {
+        private const val TAG = "WorldTVRepo"
         const val TTL_MILLIS = 24L * 60 * 60 * 1000
         private const val STAMP = "updated.txt"
         private val LABELS = mapOf(

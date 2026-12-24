@@ -694,7 +694,7 @@ fun SettingsScreen(
             InfoCard(
                 title = "About WorldTV",
                 lines = listOf(
-                    "WorldTV 1.0 — live television from around the world, made for Android TV remotes.",
+                    "WorldTV 1.0.1 — live television from around the world, made for Android TV remotes.",
                     "Channels and streams come from the free, open community database iptv-org (github.com/iptv-org). WorldTV hosts no video itself.",
                     "Every channel is a public broadcaster or free web stream. Some only work in their own country, go offline, or change address at any time. When a stream fails WorldTV automatically tries the channel's backup sources, and you can keep surfing with ▲ / ▼.",
                 ),

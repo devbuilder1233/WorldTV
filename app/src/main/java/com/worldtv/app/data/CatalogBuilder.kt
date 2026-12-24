@@ -96,7 +96,9 @@ object CatalogBuilder {
             )
         }
 
-        channels.sortWith(compareBy({ normalize(it.name) }, { it.id }))
+        val normalizedNames = HashMap<String, String>(channels.size * 2)
+        for (c in channels) normalizedNames[c.id] = normalize(c.name)
+        channels.sortWith(compareBy({ normalizedNames.getValue(it.id) }, { it.id }))
 
         // Countries present in the catalog, biggest first.
         val countryCounts = HashMap<String, Int>()
@@ -147,6 +149,7 @@ object CatalogBuilder {
             countries = countries,
             categories = categories,
             searchText = searchText,
+            normalizedNames = normalizedNames,
         )
     }
 
@@ -192,8 +195,10 @@ object CatalogBuilder {
     private fun hostOf(url: String): String? =
         runCatching { java.net.URI(url).host }.getOrNull()?.takeIf { it.isNotBlank() }
 
+    private val SLUG = Regex("[^\\p{L}\\p{N}]+")
+
     private fun slugify(s: String): String =
-        s.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), "-").trim('-')
+        s.lowercase(Locale.ROOT).replace(SLUG, "-").trim('-')
 
     private fun fallbackCountryName(code: String): String =
         if (code == "INT") "International" else code

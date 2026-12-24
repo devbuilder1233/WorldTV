@@ -8,19 +8,25 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStreamReader
+import java.util.concurrent.TimeUnit
 
 /**
  * Downloads the public iptv-org API tables and parses them with the platform's
  * streaming [JsonReader] so the multi-megabyte files never sit in memory as strings.
  */
-class IptvApi(private val client: OkHttpClient) {
+class IptvApi(client: OkHttpClient) {
+
+    private val apiClient: OkHttpClient = client.newBuilder()
+        .callTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
 
     fun download(name: String, dest: File) {
         val request = Request.Builder()
             .url(BASE + name + ".json")
             .header("User-Agent", USER_AGENT)
             .build()
-        client.newCall(request).execute().use { resp ->
+        apiClient.newCall(request).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("HTTP ${resp.code} while fetching $name.json")
             val body = resp.body ?: throw IOException("Empty response for $name.json")
             dest.parentFile?.mkdirs()

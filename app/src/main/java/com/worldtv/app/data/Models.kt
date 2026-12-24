@@ -45,6 +45,8 @@ data class Catalog(
     val categories: List<CategoryInfo>,
     /** Per-channel lowercase, accent-free haystack: name + alt names + country + categories. */
     val searchText: Map<String, String>,
+    /** Per-channel normalized (lowercase, accent-free) name, precomputed for sorting and ranking. */
+    val normalizedNames: Map<String, String> = emptyMap(),
 ) {
     val countryByCode: Map<String, CountryInfo> = countries.associateBy { it.code }
     val categoryById: Map<String, CategoryInfo> = categories.associateBy { it.id }
@@ -101,7 +103,7 @@ data class Catalog(
             if (!includeNsfw && c.isNsfw) continue
             val hay = searchText[c.id] ?: normalize(c.name)
             if (!tokens.all { it in hay }) continue
-            val n = normalize(c.name)
+            val n = normalizedNames[c.id] ?: normalize(c.name)
             val score = when {
                 n == joined -> 0
                 n.startsWith(joined) -> 1
@@ -111,7 +113,7 @@ data class Catalog(
             scored.add(score to c)
         }
         return scored
-            .sortedWith(compareBy({ it.first }, { normalize(it.second.name) }))
+            .sortedWith(compareBy({ it.first }, { normalizedNames[it.second.id] ?: normalize(it.second.name) }))
             .take(limit)
             .map { it.second }
     }
@@ -172,11 +174,14 @@ data class Catalog(
     }
 }
 
+private val DIACRITICS = Regex("\\p{M}+")
+private val NON_ALNUM = Regex("[^\\p{L}\\p{N}]+")
+
 internal fun normalize(s: String): String {
     val decomposed = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD)
     return decomposed
-        .replace(Regex("\\p{M}+"), "")
-        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .replace(DIACRITICS, "")
+        .replace(NON_ALNUM, " ")
         .trim()
 }
 
