@@ -10,13 +10,20 @@ Built with Kotlin, Jetpack Compose (Material 3) and AndroidX Media3 (ExoPlayer).
 
 ## Download
 
-**Latest release: [WorldTV 1.0.2](https://github.com/devbuilder1233/WorldTV/releases/tag/v1.0.2)**
+**Latest release: [WorldTV 1.0.3](https://github.com/devbuilder1233/WorldTV/releases/tag/v1.0.3)**
 
-- Direct APK: [`WorldTV-1.0.2.apk`](https://github.com/devbuilder1233/WorldTV/releases/download/v1.0.2/WorldTV-1.0.2.apk)
+- Direct APK: [`WorldTV-1.0.3.apk`](https://github.com/devbuilder1233/WorldTV/releases/download/v1.0.3/WorldTV-1.0.3.apk)
 - All releases: <https://github.com/devbuilder1233/WorldTV/releases>
 
-Install with `adb install -r WorldTV-1.0.2.apk`, or sideload it on the TV with a file manager or
+Install with `adb install -r WorldTV-1.0.3.apk`, or sideload it on the TV with a file manager or
 the Downloader app. Requires Android 8.0 (API 26) or newer. This is a debug-signed build.
+
+Version 1.0.3 adds more Pakistani and Indian channels:
+
+- **More Pakistan & India channels** — a set of verified, working public streams is bundled into
+  the catalog so silent Pakistani and Indian channels that have no live URL in the iptv-org
+  database now play. This includes HD feeds for ARY Qtv and a handful of Pakistani and Indian
+  regional news / general-interest channels.
 
 Version 1.0.2 improves stream playback:
 
@@ -122,6 +129,7 @@ app/src/main/java/com/worldtv/app/
   MainActivity.kt          Single Activity host
   data/
     Models.kt              StreamSource, Channel, CountryInfo, CategoryInfo, Catalog (+ search/featured)
+    ExtraChannels.kt       Bundled verified PK/IN streams, merged into the catalog
     CatalogBuilder.kt      Pure join/filter/sort of the iptv-org tables → Catalog
     IptvApi.kt             Downloads the 5 JSON tables, streaming JsonReader parsers
     StreamFormat.kt        HLS/DASH/progressive URL detection and fallback order

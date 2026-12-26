@@ -2,6 +2,7 @@ package com.worldtv.app
 
 import com.worldtv.app.data.Catalog
 import com.worldtv.app.data.CatalogBuilder
+import com.worldtv.app.data.ExtraChannels
 import com.worldtv.app.data.RawCategory
 import com.worldtv.app.data.RawChannel
 import com.worldtv.app.data.RawCountry
@@ -388,6 +389,26 @@ class CatalogBuilderTest {
             ),
             urls,
         )
+    }
+
+    @Test
+    fun extraChannelsAndStreamsAreMerged() {
+        val catalog = CatalogBuilder.build(
+            rawChannels = listOf(ch("ARYQtv.pk", "ARY Qtv", "PK")),
+            rawStreams = emptyList(),
+            rawCountries = emptyList(),
+            rawCategories = emptyList(),
+            rawLogos = emptyList(),
+            extras = ExtraChannels.list,
+        )
+        val ary = catalog.byId["ARYQtv.pk"]
+        assertNotNull(ary)
+        assertTrue(ary!!.streams.isNotEmpty())
+
+        // An extra channel whose id is not in the raw catalog is created as a new channel.
+        val ktn = catalog.byId["KTN.pk"]
+        assertNotNull(ktn)
+        assertTrue(ktn!!.streams.isNotEmpty())
     }
 
     @Test

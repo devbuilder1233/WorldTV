@@ -94,6 +94,7 @@ class CatalogRepository(
                 rawCountries = rawCountries,
                 rawCategories = rawCategories,
                 rawLogos = rawLogos,
+                extras = ExtraChannels.list,
             )
             Log.i(
                 TAG,

@@ -17,6 +17,7 @@ object CatalogBuilder {
         rawCountries: List<RawCountry>,
         rawCategories: List<RawCategory>,
         rawLogos: List<RawLogo>,
+        extras: List<ExtraChannels.ExtraChannel> = emptyList(),
     ): Catalog {
         val countriesByCode = rawCountries.associateBy { it.code.uppercase(Locale.ROOT) }
         val categoryNames = rawCategories.associate { it.id to it.name }
@@ -35,9 +36,42 @@ object CatalogBuilder {
             }
         }
 
-        val channels = ArrayList<Channel>(rawChannels.size)
+        // Merge extra channels/streams
+        val processedChannels = rawChannels.toMutableList()
+        val channelIds = rawChannels.map { it.id }.toSet()
+        for (extra in extras) {
+            val extraRawStreams = extra.streams.map {
+                RawStream(
+                    channel = extra.id,
+                    feed = null,
+                    title = null,
+                    url = it.url,
+                    quality = it.quality,
+                    referrer = it.referrer,
+                    userAgent = it.userAgent,
+                )
+            }
+            streamsByChannel.getOrPut(extra.id) { ArrayList() }.addAll(extraRawStreams)
+
+            if (extra.id !in channelIds) {
+                processedChannels.add(
+                    RawChannel(
+                        id = extra.id,
+                        name = extra.name ?: extra.id,
+                        country = extra.country,
+                        categories = extra.categories,
+                        website = null,
+                        isNsfw = false,
+                        closed = null,
+                        altNames = emptyList(),
+                    )
+                )
+            }
+        }
+
+        val channels = ArrayList<Channel>(processedChannels.size)
         val altNames = HashMap<String, List<String>>()
-        for (rc in rawChannels) {
+        for (rc in processedChannels) {
             if (rc.closed != null) continue
             val streams = streamsByChannel[rc.id] ?: continue
             val name = rc.name.trim()
