@@ -162,7 +162,11 @@ object CatalogBuilder {
         val seen = HashSet<String>()
         return streams
             .filter { seen.add(it.url!!.trim()) }
-            .sortedByDescending { qualityScore(it.quality) }
+            .sortedWith(
+                compareByDescending<RawStream> { qualityRank(it.quality) }
+                    .thenByDescending { protocolRank(it.url!!) }
+                    .thenByDescending { if (it.url!!.trim().startsWith("https://", ignoreCase = true)) 1 else 0 }
+            )
             .map {
                 StreamSource(
                     url = it.url!!.trim(),
@@ -171,6 +175,22 @@ object CatalogBuilder {
                     userAgent = it.userAgent?.trim()?.takeIf { u -> u.isNotEmpty() },
                 )
             }
+    }
+
+    /** Resolution-first rank: 1080p > 1080i > 720p > ... > unlabelled. */
+    private fun qualityRank(quality: String?): Int {
+        val q = quality?.trim().orEmpty()
+        val resolution = qualityScore(q)
+        if (resolution == 0) return 0
+        val progressive = !q.endsWith("i", ignoreCase = true)
+        return resolution * 10 + if (progressive) 1 else 0
+    }
+
+    /** Adaptive manifests (HLS, then DASH) rank above progressive files at the same resolution. */
+    private fun protocolRank(url: String): Int = when (detectStreamFormat(url)) {
+        StreamFormat.HLS -> 2
+        StreamFormat.DASH -> 1
+        StreamFormat.PROGRESSIVE, null -> 0
     }
 
     /** Picks one logo per channel: in-use raster images only, channel logo over feed logo, PNG over JPG. */

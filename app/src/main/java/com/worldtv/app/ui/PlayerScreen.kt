@@ -76,7 +76,10 @@ import com.worldtv.app.data.Catalog
 import com.worldtv.app.data.Channel
 import com.worldtv.app.data.IptvApi
 import com.worldtv.app.data.Prefs
+import com.worldtv.app.data.StreamFormat
 import com.worldtv.app.data.StreamSource
+import com.worldtv.app.data.detectStreamFormat
+import com.worldtv.app.data.streamFormats
 import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 
@@ -90,8 +93,10 @@ import okhttp3.OkHttpClient
  *  - Back                  close the menu, or leave the player
  *  - Play / Pause keys     pause or resume
  *
- * Dead streams fail over automatically to the channel's backup sources before
- * showing an error card with Retry / Next channel.
+ * Dead streams fail over automatically: extension-less URLs are retried as HLS when the
+ * progressive attempt fails, a source that stalls without becoming ready is skipped after
+ * a timeout, and channels fall through their quality-ranked backup sources before the
+ * error card with Retry / Next channel appears.
  */
 @Composable
 fun PlayerScreen(
@@ -115,6 +120,7 @@ fun PlayerScreen(
 
     var currentIndex by remember { mutableStateOf(startIndex.coerceIn(0, channels.lastIndex)) }
     var sourceIndex by remember { mutableStateOf(0) }
+    var variantIndex by remember { mutableStateOf(0) }
     var attempt by remember { mutableStateOf(0) }
     var buffering by remember { mutableStateOf(true) }
     var paused by remember { mutableStateOf(false) }
@@ -126,6 +132,8 @@ fun PlayerScreen(
         val i = startIndex.coerceIn(0, channels.lastIndex)
         mutableStateOf<Pair<Int, Channel>?>(i to channels[i])
     }
+    // Source + format variant that actually reached READY this session, so zapping back skips dead feeds.
+    val workingSource = remember { mutableMapOf<String, Pair<Int, Int>>() }
 
     val favorites by prefs.favorites.collectAsState()
     val channel = channels[currentIndex]
@@ -148,14 +156,25 @@ fun PlayerScreen(
             .build()
     }
 
-    val handleStreamFailed: (String) -> Unit = { reason ->
+    val handleStreamFailed: (Boolean) -> Unit = { timedOut ->
         val ch = channels[currentIndex]
-        if (sourceIndex + 1 < ch.streams.size) {
+        val stream = ch.streams.getOrNull(sourceIndex)
+        val formats = stream?.let { streamFormats(it.url) }.orEmpty()
+        if (variantIndex + 1 < formats.size) {
+            variantIndex += 1
+            notice = "Trying ${formats[variantIndex].label} for ${ch.name}…"
+        } else if (sourceIndex + 1 < ch.streams.size) {
             sourceIndex += 1
-            notice = "Source unavailable — trying backup ${sourceIndex + 1} of ${ch.streams.size}"
+            variantIndex = 0
+            notice = if (timedOut) {
+                "Source timed out — trying backup ${sourceIndex + 1} of ${ch.streams.size}"
+            } else {
+                "Source unavailable — trying backup ${sourceIndex + 1} of ${ch.streams.size}"
+            }
         } else {
             val n = ch.streams.size
-            fatalError = "None of the $n source${if (n > 1) "s" else ""} for ${ch.name} are responding right now. " +
+            val status = if (timedOut) "responded in time" else "are responding right now"
+            fatalError = "None of the $n source${if (n > 1) "s" else ""} for ${ch.name} $status. " +
                 "The channel may be offline, geo-restricted, or have moved to a new address."
             buffering = false
             paused = false
@@ -170,13 +189,14 @@ fun PlayerScreen(
                     Player.STATE_READY -> {
                         buffering = false
                         fatalError = null
+                        workingSource[channels[currentIndex].id] = sourceIndex to variantIndex
                     }
-                    Player.STATE_ENDED -> handleStreamFailed("ended")
+                    Player.STATE_ENDED -> handleStreamFailed(false)
                 }
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                handleStreamFailed(error.errorCodeName)
+                handleStreamFailed(false)
             }
         }
     }
@@ -210,8 +230,12 @@ fun PlayerScreen(
     fun goTo(target: Int) {
         val next = target.coerceIn(0, channels.lastIndex)
         if (next == currentIndex) return
+        val nextChannel = channels[next]
         currentIndex = next
-        sourceIndex = 0
+        val remembered = workingSource[nextChannel.id]
+        sourceIndex = (remembered?.first ?: 0)
+            .coerceIn(0, (nextChannel.streams.size - 1).coerceAtLeast(0))
+        variantIndex = remembered?.second ?: 0
         attempt++
         fatalError = null
         notice = null
@@ -224,6 +248,7 @@ fun PlayerScreen(
     fun retry() {
         fatalError = null
         sourceIndex = 0
+        variantIndex = 0
         attempt++
         buffering = true
         paused = false
@@ -233,10 +258,12 @@ fun PlayerScreen(
         val ch = channels[currentIndex]
         if (ch.streams.size <= 1) return
         sourceIndex = (sourceIndex + 1) % ch.streams.size
+        variantIndex = 0
         attempt++
         fatalError = null
         buffering = true
-        notice = "Trying source ${sourceIndex + 1} of ${ch.streams.size}"
+        val quality = ch.streams[sourceIndex].quality
+        notice = "Trying source ${sourceIndex + 1} of ${ch.streams.size}" + (quality?.let { " · $it" } ?: "")
         overlayVisible = false
     }
 
@@ -257,8 +284,8 @@ fun PlayerScreen(
         onChannelChanged(channels[currentIndex].id)
     }
 
-    // (Re)prepare whenever the channel, the source or the retry counter changes.
-    LaunchedEffect(currentIndex, sourceIndex, attempt) {
+    // (Re)prepare whenever the channel, the source, the format variant or the retry counter changes.
+    LaunchedEffect(currentIndex, sourceIndex, variantIndex, attempt) {
         val ch = channels[currentIndex]
         val stream = ch.streams.getOrNull(sourceIndex)
         if (stream == null) {
@@ -266,15 +293,27 @@ fun PlayerScreen(
             buffering = false
             return@LaunchedEffect
         }
+        val formats = streamFormats(stream.url)
+        val format = formats.getOrElse(variantIndex) { formats.last() }
         buffering = true
         paused = false
         try {
-            exo.setMediaSource(buildMediaSource(stream, okHttp))
+            exo.setMediaSource(buildMediaSource(stream, format, okHttp))
             exo.playWhenReady = true
             exo.prepare()
         } catch (e: Exception) {
-            handleStreamFailed(e.message ?: "prepare failed")
+            handleStreamFailed(false)
         }
+    }
+
+    // A source that never becomes ready (or stalls mid-playback) must not hang the player.
+    LaunchedEffect(buffering, paused, fatalError, currentIndex, sourceIndex, variantIndex, attempt) {
+        if (!buffering || paused || fatalError != null) return@LaunchedEffect
+        val ch = channels[currentIndex]
+        val stream = ch.streams.getOrNull(sourceIndex) ?: return@LaunchedEffect
+        val hasFallback = variantIndex + 1 < streamFormats(stream.url).size || sourceIndex + 1 < ch.streams.size
+        delay(if (hasFallback) SOURCE_TIMEOUT_MILLIS else FINAL_SOURCE_TIMEOUT_MILLIS)
+        if (buffering && !paused && fatalError == null) handleStreamFailed(true)
     }
 
     LaunchedEffect(toast) {
@@ -415,6 +454,13 @@ fun PlayerScreen(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Backup source ${sourceIndex + 1} of ${channel.streams.size}",
+                        color = WorldColors.TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                } else if (variantIndex > 0) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Trying alternate stream format",
                         color = WorldColors.TextSecondary,
                         fontSize = 12.sp,
                     )
@@ -862,7 +908,7 @@ private fun ActionPill(
     }
 }
 
-private fun buildMediaSource(stream: StreamSource, okHttp: OkHttpClient): MediaSource {
+private fun buildMediaSource(stream: StreamSource, format: StreamFormat, okHttp: OkHttpClient): MediaSource {
     val headers = HashMap<String, String>()
     headers["User-Agent"] = stream.userAgent ?: IptvApi.USER_AGENT
     stream.referrer?.let { ref ->
@@ -873,24 +919,22 @@ private fun buildMediaSource(stream: StreamSource, okHttp: OkHttpClient): MediaS
         }
     }
     val dataSourceFactory = OkHttpDataSource.Factory(okHttp).setDefaultRequestProperties(headers)
-    val mime = when {
-        stream.url.contains("m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
-        stream.url.contains(".mpd", ignoreCase = true) -> MimeTypes.APPLICATION_MPD
-        else -> null
+    val mime = when (format) {
+        StreamFormat.HLS -> MimeTypes.APPLICATION_M3U8
+        StreamFormat.DASH -> MimeTypes.APPLICATION_MPD
+        StreamFormat.PROGRESSIVE -> null
     }
-    val item = if (mime != null) {
-        MediaItem.Builder().setUri(stream.url).setMimeType(mime).build()
-    } else {
-        MediaItem.fromUri(stream.url)
-    }
+    val item = MediaItem.Builder()
+        .setUri(stream.url)
+        .apply { if (mime != null) setMimeType(mime) }
+        .build()
     return DefaultMediaSourceFactory(dataSourceFactory).createMediaSource(item)
 }
 
-private fun describeProtocol(url: String): String = when {
-    url.contains("m3u8", ignoreCase = true) -> "HLS"
-    url.contains(".mpd", ignoreCase = true) -> "DASH"
-    else -> "stream"
-}
+private fun describeProtocol(url: String): String = detectStreamFormat(url)?.label ?: "stream"
+
+private const val SOURCE_TIMEOUT_MILLIS = 12_000L
+private const val FINAL_SOURCE_TIMEOUT_MILLIS = 30_000L
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this

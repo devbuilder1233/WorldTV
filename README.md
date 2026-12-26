@@ -10,15 +10,28 @@ Built with Kotlin, Jetpack Compose (Material 3) and AndroidX Media3 (ExoPlayer).
 
 ## Download
 
-**Latest release: [WorldTV 1.0.1](https://github.com/devbuilder1233/WorldTV/releases/tag/v1.0.1)**
+**Latest release: [WorldTV 1.0.2](https://github.com/devbuilder1233/WorldTV/releases/tag/v1.0.2)**
 
-- Direct APK: [`WorldTV-1.0.1.apk`](https://github.com/devbuilder1233/WorldTV/releases/download/v1.0.1/WorldTV-1.0.1.apk)
+- Direct APK: [`WorldTV-1.0.2.apk`](https://github.com/devbuilder1233/WorldTV/releases/download/v1.0.2/WorldTV-1.0.2.apk)
 - All releases: <https://github.com/devbuilder1233/WorldTV/releases>
 
-Install with `adb install -r WorldTV-1.0.1.apk`, or sideload it on the TV with a file manager or
+Install with `adb install -r WorldTV-1.0.2.apk`, or sideload it on the TV with a file manager or
 the Downloader app. Requires Android 8.0 (API 26) or newer. This is a debug-signed build.
 
-Version 1.0.1 fixes the guide getting stuck on the loading screen: the catalog build now takes
+Version 1.0.2 improves stream playback:
+
+- **High-quality sources first** — each channel's streams are ranked 1080p > 1080i > 720p > 576p >
+  … > unlabelled, with HLS/DASH preferred over progressive files and HTTPS over HTTP at the same
+  resolution, so a channel with an HD feed starts in HD instead of a low-bitrate mirror.
+- **Extension-less streams fixed** — URLs without `.m3u8`/`.mpd` (HLS behind redirects or
+  query-only endpoints) are retried as HLS when the progressive attempt fails.
+- **Stalled streams no longer hang** — a source that does not become ready within 12 s (or
+  stalls mid-playback) is skipped automatically in favour of the next backup; a single-source
+  channel times out to the error card after 30 s with Retry.
+- **Faster zapping** — the player remembers the best source that actually worked for each
+  channel this session, so returning to a channel skips its dead sources.
+
+Version 1.0.1 fixed the guide getting stuck on the loading screen: the catalog build now takes
 seconds instead of minutes (precompiled regexes, precomputed sort keys), guide downloads have a
 hard 60 s timeout so a stalled connection can't hang loading, and the loading screen reports each
 stage it is on.
@@ -40,10 +53,16 @@ stage it is on.
 - **Player** — full-screen playback with:
   - ▲/▼ or CH+/CH− channel surfing across the list you came from,
   - channel menu with live sidebar list, Favorite toggle and a **Next source** button,
+  - **high-quality sources first** — each channel's streams are ranked by resolution (1080p >
+    1080i > 720p > … > unlabelled), then HLS/DASH over progressive, then HTTPS over HTTP,
   - **automatic backup sources** — each channel carries all of its public streams, best
-    quality first; if one dies WorldTV silently moves on to the next,
+    quality first; if one dies, stalls for 12 s, or fails to parse, WorldTV moves on to the next,
+  - **format fallback** — extension-less URLs (HLS behind redirects, query-only endpoints) are
+    retried as HLS when the progressive attempt fails,
   - per-stream `Referer` / `Origin` / `User-Agent` headers (many public CDNs require them),
   - HLS (`.m3u8`) and DASH (`.mpd`) support, plus progressive streams, over OkHttp,
+  - remembers the best working source per channel for the session, so returning to a channel
+    skips dead feeds,
   - clear "Channel unavailable" card with **Try again / Next / Previous** when every source fails,
   - keeps the screen on and pauses playback while the app is in the background,
   - remembers what you were watching and puts focus right back on it when you return.
@@ -105,6 +124,7 @@ app/src/main/java/com/worldtv/app/
     Models.kt              StreamSource, Channel, CountryInfo, CategoryInfo, Catalog (+ search/featured)
     CatalogBuilder.kt      Pure join/filter/sort of the iptv-org tables → Catalog
     IptvApi.kt             Downloads the 5 JSON tables, streaming JsonReader parsers
+    StreamFormat.kt        HLS/DASH/progressive URL detection and fallback order
     CatalogRepository.kt   StateFlow: Loading / Ready / Error, 24h cache, stale offline fallback
     Prefs.kt               SharedPreferences: favorites, recents, hide-NSFW
   ui/
@@ -129,15 +149,20 @@ app/src/test/java/com/worldtv/app/CatalogBuilderTest.kt   JUnit tests for the da
    button instead of hanging forever; while the guide is built the loading screen names the
    current stage ("Downloading live streams…", "Reading channels…", "Joining channel guide…").
 2. **Catalog build** — `CatalogBuilder` keeps channels that are open and have at least one
-   valid `http(s)` stream, attaches every playable source sorted by quality (1080p → lower),
-   deduplicates URLs, picks the best logo (in-use raster images, channel logo over feed
-   variant, PNG over JPG), and turns title-only "unmapped" streams into searchable web channels.
+   valid `http(s)` stream, attaches every playable source sorted by resolution (progressive
+   before interlaced, e.g. 1080p > 1080i > 720p), then HLS > DASH > progressive, then HTTPS
+   over HTTP, deduplicates URLs, picks the best logo (in-use raster images, channel logo over
+   feed variant, PNG over JPG), and turns title-only "unmapped" streams into searchable web
+   channels.
    Search is a simple normalized (lowercase, accent-stripped) token match with ranking:
    exact name → name prefix → name contains → other fields (alt names, country, category).
 3. **Playback** — each `StreamSource` becomes a Media3 `MediaSource` built from an
    `OkHttpDataSource.Factory` with `Referer`/`Origin`/`User-Agent` headers, explicit HLS/DASH
-   MIME when the URL says so, rendered into a `TextureView`. Player errors and premature ends
-   walk the stream list; when it is exhausted an error card offers retry, next and previous.
+   MIME when the URL says so, rendered into a `TextureView`. Extension-less URLs are opened as
+   progressive first and retried as HLS on failure. Player errors, premature ends and 12-second
+   buffering stalls walk the stream list (a lone remaining source gets 30 s); when it is
+   exhausted an error card offers retry, next and previous. The best source that reached READY
+   is remembered per channel for the session so zapping back skips dead feeds.
 4. **Refresh** — the cache is valid for 24 hours (`updated.txt` stamp). Settings → *Refresh
    channel guide* forces a re-download; if that fails while a cache exists the cached guide
    keeps working and is marked stale. *Clear logo cache* wipes Coil's memory + disk caches.
@@ -167,8 +192,9 @@ app/src/test/java/com/worldtv/app/CatalogBuilderTest.kt   JUnit tests for the da
 
 ## Testing
 
-`app/src/test/java/com/worldtv/app/CatalogBuilderTest.kt` covers the pure-Kotlin data layer:
-stream join/dedupe/quality ordering, header cleanup, NSFW flagging (`is_nsfw` and `xxx`),
+`app/src/test/java/com/worldtv/app/` covers the pure-Kotlin data layer:
+stream join/dedupe/quality ordering (including HLS/HTTPS tie-breaking), stream format
+detection and format-fallback lists, header cleanup, NSFW flagging (`is_nsfw` and `xxx`),
 logo selection, web-channel creation, country/category counting, sorting, search ranking
 and accent/case-insensitivity, visible-count filtering, curated featured selection,
 resolution ordering and stream counting.

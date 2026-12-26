@@ -362,6 +362,35 @@ class CatalogBuilderTest {
     }
 
     @Test
+    fun channelSourcesPreferHighQualityThenAdaptiveThenHttps() {
+        val catalog = build(
+            channels = listOf(ch("a", "A")),
+            streams = listOf(
+                st("a", "https://cdn.example/360.m3u8", "360p"),
+                st("a", "https://cdn.example/1080i.m3u8", "1080i"),
+                st("a", "https://cdn.example/1080-hls.m3u8", "1080p"),
+                st("a", "http://cdn.example/1080-hls.m3u8", "1080p"),
+                st("a", "https://cdn.example/1080-progressive", "1080p"),
+                st("a", "https://cdn.example/720.m3u8", "720p"),
+                st("a", "https://cdn.example/unknown.m3u8", null),
+            ),
+        )
+        val urls = catalog.byId.getValue("a").streams.map { it.url }
+        assertEquals(
+            listOf(
+                "https://cdn.example/1080-hls.m3u8", // 1080p, HLS, HTTPS
+                "http://cdn.example/1080-hls.m3u8", // 1080p, HLS, HTTP
+                "https://cdn.example/1080-progressive", // 1080p, progressive
+                "https://cdn.example/1080i.m3u8", // 1080i beats 720p
+                "https://cdn.example/720.m3u8",
+                "https://cdn.example/360.m3u8",
+                "https://cdn.example/unknown.m3u8", // unlabelled quality ranks last
+            ),
+            urls,
+        )
+    }
+
+    @Test
     fun totalStreamsCountsAllSources() {
         val catalog = build(
             channels = listOf(ch("a", "A"), ch("b", "B")),
