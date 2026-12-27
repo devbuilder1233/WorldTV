@@ -1,0 +1,15 @@
+{
+  "versionCode": 16,
+  "versionName": "1.3.2",
+  "apkUrl": "",
+  "apkB64Url": "",
+  "apkB64Parts": [
+    "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part01",
+    "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part02",
+    "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part03",
+    "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part04",
+    "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part05"
+  ],
+  "sha256": "5fd30f3ac7f03592fcd2ffb8bda55587a6e1c0ed488525506b9722c4eae0ac7b",
+  "notes": "Fixes crash on open. Channels load offline from the built-in list. Auto-update added."
+}
