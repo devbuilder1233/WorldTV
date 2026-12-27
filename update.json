@@ -1,6 +1,6 @@
 {
- "versionCode": 19,
- "versionName": "1.3.5",
+ "versionCode": 20,
+ "versionName": "1.3.6",
  "apkUrl": "",
  "apkB64Url": "",
  "apkB64Parts": [
@@ -10,6 +10,6 @@
   "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part04",
   "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part05"
  ],
- "sha256": "92d9e90764f4b7ca87ae7336de33cca699f120d1e6abd3302b4b378d4eccaf4f",
- "notes": "v1.3.5: fixed crash after channel logos (CatalogBuilder VerifyError), logos restored, offline channels, auto-update."
+ "sha256": "5d46f58b6a05422d1ea485d59bfd53e506ce2d62ce0cf7a8662b7d9159f18fa0",
+ "notes": "v1.3.6: fixed Catalog VerifyError (cache wrappers), full ART audit clean, offline channels, auto-update."
 }
