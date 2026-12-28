@@ -1,6 +1,6 @@
 {
- "versionCode": 20,
- "versionName": "1.3.6",
+ "versionCode": 21,
+ "versionName": "1.4.0",
  "apkUrl": "",
  "apkB64Url": "",
  "apkB64Parts": [
@@ -10,6 +10,6 @@
   "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part04",
   "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/release/WorldTV.apk.b64.part05"
  ],
- "sha256": "5d46f58b6a05422d1ea485d59bfd53e506ce2d62ce0cf7a8662b7d9159f18fa0",
- "notes": "v1.3.6: fixed Catalog VerifyError (cache wrappers), full ART audit clean, offline channels, auto-update."
+ "sha256": "7ba40d9995be4f3e9bd1c2335cba6801ec2fed492e923d8e7561eba042d5c935",
+ "notes": "v1.4.0: native player (immersive, keep screen on, LIVE banner, more remote keys, faster start and dead-source switch), fixed broken streams (72 priority channels verified, 12 rescued), auto-update."
 }
