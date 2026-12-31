@@ -1,0 +1,9 @@
+{
+ "versionCode": 10,
+ "versionName": "1.9",
+ "apkUrl": "",
+ "apkB64Url": "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/hdstream/release/HDStream.apk.b64",
+ "apkB64Parts": [],
+ "sha256": "54cd0ab1d612d34fae1fbcf81b7b6e9dcf447375c24e612830200cd73f896a36",
+ "notes": "v1.9: auto-update added (checks on launch, About > Check for update). 674 channels, tap-to-play fix kept."
+}
