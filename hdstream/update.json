@@ -1,9 +1,9 @@
 {
- "versionCode": 11,
- "versionName": "2.0",
+ "versionCode": 12,
+ "versionName": "3.0",
  "apkUrl": "",
  "apkB64Url": "https://raw.githubusercontent.com/devbuilder1233/WorldTV/main/hdstream/release/HDStream.apk.b64",
  "apkB64Parts": [],
- "sha256": "d47fb106c80f080f832a726ff5e55d7042fafc87682443d1f8279c658cadbe41",
- "notes": "v2.0: full player controls (volume/mute, brightness, Fit/Fill/Stretch, sleep timer, Recall, channel List, PiP, Lock, swipe volume/brightness) + 48 more sports channels (722 total, Sports 181)."
+ "sha256": "79d5398a37292f7ddeab96d5e7d45651a138c8c9449163d8a73628b53c496c24",
+ "notes": "v3.0: HD Stream is now a pure IPTV player. Built-in channels removed - add your own M3U playlist or Xtream Codes login. Multiple playlists, TV guide (EPG), channel logos, search, favorites, full player controls. Your saved playlist, favorites and settings are kept."
 }
